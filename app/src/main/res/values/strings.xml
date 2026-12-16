@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">SleepSwitch</string>
-    <string name="device_admin_description">Allows SleepSwitch to lock this device after the configured inactivity period. It does not monitor or control anything else.</string>
-    <string name="accessibility_description">SleepSwitch observes click, scroll, text and app-window events to reset the inactivity countdown. Android may omit some interactions. Event text is not read or stored.</string>
+    <string name="tile_description">Starts or stops the SleepSwitch reminder cycle</string>
 </resources>

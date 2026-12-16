@@ -5,59 +5,48 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.SystemClock
 
 object TimerScheduler {
-    fun schedule(context: Context, delayMs: Long, reason: String): Boolean {
-        val prefs = AppState.prefs(context)
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        val scheduledAt = System.currentTimeMillis() + delayMs
+    fun enable(context: Context): Boolean {
+        val p = AppState.prefs(context)
+        cancelAlarm(context, AppState.REMINDER)
+        cancelAlarm(context, AppState.GRACE)
+        val generation = p.getLong(AppState.GENERATION, 0L) + 1L
+        p.edit().putBoolean(AppState.ENABLED, true).putLong(AppState.GENERATION, generation)
+            .putString(AppState.PHASE, AppState.REMINDER).apply()
+        val scheduled = schedule(context, AppState.interval(context) * 60_000L, AppState.REMINDER, generation)
+        if (!scheduled) disable(context)
+        return scheduled
+    }
+
+    fun disable(context: Context) {
+        val p = AppState.prefs(context)
+        cancelAlarm(context, AppState.REMINDER)
+        cancelAlarm(context, AppState.GRACE)
+        p.edit().putBoolean(AppState.ENABLED, false).putString(AppState.PHASE, "")
+            .putLong(AppState.DEADLINE, 0L).putLong(AppState.GENERATION, p.getLong(AppState.GENERATION, 0L) + 1).apply()
+        ReminderNotifications.cancel(context)
+        QuickSettingsTileService.refresh(context)
+    }
+
+    fun schedule(context: Context, delayMs: Long, phase: String, generation: Long = AppState.prefs(context).getLong(AppState.GENERATION, 0L)): Boolean {
+        val manager = context.getSystemService(AlarmManager::class.java)
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                throw SecurityException("Exact alarm access is not granted")
-            }
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + delayMs,
-                pendingIntent(context)
-            )
-            prefs.edit().putBoolean(AppState.ENABLED, true).putBoolean(AppState.TIMER_ACTIVE, true)
-                .putLong(AppState.SCHEDULED_AT, scheduledAt).apply()
-            AppState.append(context, "$reason scheduled for ${AppState.time(scheduledAt)}")
+            if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) return false
+            val at = System.currentTimeMillis() + delayMs
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(context, phase))
+            AppState.prefs(context).edit().putString(AppState.PHASE, phase).putLong(AppState.DEADLINE, at).apply()
             true
-        } catch (error: SecurityException) {
-            alarmManager.cancel(pendingIntent(context))
-            prefs.edit().putBoolean(AppState.ENABLED, false).putBoolean(AppState.TIMER_ACTIVE, false)
-                .putLong(AppState.SCHEDULED_AT, 0L).apply()
-            AppState.append(context, "$reason scheduling failed: ${error.message}")
-            false
-        }
+        } catch (_: SecurityException) { false }
     }
 
-    fun cancel(context: Context) {
-        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context))
-        AppState.prefs(context).edit().putBoolean(AppState.ENABLED, false)
-            .putBoolean(AppState.TIMER_ACTIVE, false).putBoolean("pending_enable", false)
-            .putLong(AppState.SCHEDULED_AT, 0L).apply()
-        AppState.append(context, "Scheduled shutdown manually cancelled")
-        context.stopService(Intent(context, MonitoringService::class.java))
-        OverlayController.hide(context)
+    fun cancelAlarm(context: Context, phase: String) {
+        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context, phase))
     }
 
-    fun resetForInteraction(context: Context, source: String): Boolean {
-        if (!AppState.isEnabled(context)) return false
-        val minutes = AppState.durationMinutes(context)
-        AppState.prefs(context).edit().putLong(AppState.LAST_INTERACTION, System.currentTimeMillis()).apply()
-        val success = schedule(context, minutes * 60_000L, "Activity reset ($source)")
-        if (success) OverlayController.update(context) else {
-            context.stopService(Intent(context, MonitoringService::class.java))
-            OverlayController.hide(context)
-        }
-        return success
-    }
-
-    private fun pendingIntent(context: Context) = PendingIntent.getBroadcast(
-        context, 2, Intent(context, BluetoothShutdownAlarmReceiver::class.java),
+    private fun pendingIntent(context: Context, phase: String) = PendingIntent.getBroadcast(
+        context, if (phase == AppState.GRACE) 42 else 41,
+        Intent(context, ReminderAlarmReceiver::class.java).setAction("${context.packageName}.$phase"),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 }
