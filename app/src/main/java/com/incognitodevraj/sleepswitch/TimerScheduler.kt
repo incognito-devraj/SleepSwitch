@@ -9,7 +9,7 @@ import android.os.SystemClock
 
 object TimerScheduler {
     fun schedule(context: Context, delayMs: Long, reason: String): Boolean {
-        val prefs = context.getSharedPreferences(AppState.PREFERENCES, Context.MODE_PRIVATE)
+        val prefs = AppState.prefs(context)
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val scheduledAt = System.currentTimeMillis() + delayMs
         return try {
@@ -21,11 +21,14 @@ object TimerScheduler {
                 SystemClock.elapsedRealtime() + delayMs,
                 pendingIntent(context)
             )
-            prefs.edit().putBoolean(AppState.TIMER_ACTIVE, true).putLong(AppState.SCHEDULED_AT, scheduledAt).apply()
+            prefs.edit().putBoolean(AppState.ENABLED, true).putBoolean(AppState.TIMER_ACTIVE, true)
+                .putLong(AppState.SCHEDULED_AT, scheduledAt).apply()
             AppState.append(context, "$reason scheduled for ${AppState.time(scheduledAt)}")
             true
         } catch (error: SecurityException) {
-            prefs.edit().putLong(AppState.SCHEDULED_AT, 0L).apply()
+            alarmManager.cancel(pendingIntent(context))
+            prefs.edit().putBoolean(AppState.ENABLED, false).putBoolean(AppState.TIMER_ACTIVE, false)
+                .putLong(AppState.SCHEDULED_AT, 0L).apply()
             AppState.append(context, "$reason scheduling failed: ${error.message}")
             false
         }
@@ -33,9 +36,24 @@ object TimerScheduler {
 
     fun cancel(context: Context) {
         context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context))
-        context.getSharedPreferences(AppState.PREFERENCES, Context.MODE_PRIVATE).edit()
-            .putBoolean(AppState.TIMER_ACTIVE, false).putLong(AppState.SCHEDULED_AT, 0L).apply()
+        AppState.prefs(context).edit().putBoolean(AppState.ENABLED, false)
+            .putBoolean(AppState.TIMER_ACTIVE, false).putBoolean("pending_enable", false)
+            .putLong(AppState.SCHEDULED_AT, 0L).apply()
         AppState.append(context, "Scheduled shutdown manually cancelled")
+        context.stopService(Intent(context, MonitoringService::class.java))
+        OverlayController.hide(context)
+    }
+
+    fun resetForInteraction(context: Context, source: String): Boolean {
+        if (!AppState.isEnabled(context)) return false
+        val minutes = AppState.durationMinutes(context)
+        AppState.prefs(context).edit().putLong(AppState.LAST_INTERACTION, System.currentTimeMillis()).apply()
+        val success = schedule(context, minutes * 60_000L, "Activity reset ($source)")
+        if (success) OverlayController.update(context) else {
+            context.stopService(Intent(context, MonitoringService::class.java))
+            OverlayController.hide(context)
+        }
+        return success
     }
 
     private fun pendingIntent(context: Context) = PendingIntent.getBroadcast(

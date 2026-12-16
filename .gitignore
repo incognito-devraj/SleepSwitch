@@ -1,6 +1,7 @@
 *.iml
 .gradle/
 .gradle-local/
+.android-user/
 .idea/
 local.properties
 build/
@@ -8,6 +9,7 @@ build/
 captures/
 .externalNativeBuild/
 .cxx/
+.kotlin/
 tools/
 .vscode/
 *.apk

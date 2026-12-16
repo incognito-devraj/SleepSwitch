@@ -9,8 +9,8 @@ android {
         applicationId 'com.incognitodevraj.sleepswitch'
         minSdk 23
         targetSdk 32
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.2.0'
     }
 
     compileOptions {
@@ -20,5 +20,20 @@ android {
 
     kotlinOptions {
         jvmTarget = '17'
+        languageVersion = '2.2'
+        apiVersion = '2.2'
     }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+// KGP 2.3.10 is the supported compiler plugin for AGP 8.13.1. Keep the
+// runtime library aligned with the Kotlin 2.2 metadata/API level understood
+// by the R8 8.13.17 bundled in AGP 8.13.1.
+configurations.configureEach {
+    resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'
 }
