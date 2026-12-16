@@ -8,6 +8,8 @@ build/
 captures/
 .externalNativeBuild/
 .cxx/
+tools/
+.vscode/
 *.apk
 *.aab
 *.jks
