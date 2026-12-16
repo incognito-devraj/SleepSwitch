@@ -5,7 +5,7 @@ SleepSwitch is a lightweight reminder utility controlled from an Android Quick S
 ## Behavior
 
 - Enable from the SleepSwitch Quick Settings tile or the app.
-- Default interval is 15 minutes; the app offers a few optional reminder intervals.
+- Default interval is 15 minutes; selectable intervals are 2, 5, 10, 15, 20, 30, 45, and 60 minutes.
 - A notification asks “Still using your phone?” and provides an “I'm using it” action.
 - Tapping the action restarts the interval. No response during the 30-second grace period triggers a best-effort Bluetooth shutdown request.
 - A result notification states whether Bluetooth was confirmed off or Android rejected/failed the request. Android's normal screen timeout locks the phone.

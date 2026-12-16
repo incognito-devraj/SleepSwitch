@@ -37,8 +37,8 @@ class MainActivity : Activity() {
         status = TextView(this).apply { textSize = 15f; setPadding(0, 16, 0, 24) }
         root.addView(status)
         val interval = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(10, 15, 20, 30, 45, 60).map { "Reminder every $it minutes" })
-            val choices = listOf(10, 15, 20, 30, 45, 60)
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(2, 5, 10, 15, 20, 30, 45, 60).map { "Reminder every $it minutes" })
+            val choices = listOf(2, 5, 10, 15, 20, 30, 45, 60)
             setSelection(choices.indexOf(AppState.interval(this@MainActivity)).coerceAtLeast(0))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 private var first = true
