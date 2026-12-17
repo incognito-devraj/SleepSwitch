@@ -7,12 +7,19 @@ import android.content.Intent
 import android.os.Build
 
 object TimerScheduler {
+    fun reschedule(context: Context): Boolean {
+        if (!AppState.enabled(context)) return true
+        if (AppState.waitingForBluetoothOn(context)) return true
+        cancelAlarm(context, AppState.REMINDER)
+        cancelAlarm(context, AppState.GRACE)
+        return schedule(context, AppState.interval(context) * 60_000L, AppState.REMINDER)
+    }
     fun enable(context: Context): Boolean {
         val p = AppState.prefs(context)
         cancelAlarm(context, AppState.REMINDER)
         cancelAlarm(context, AppState.GRACE)
         val generation = p.getLong(AppState.GENERATION, 0L) + 1L
-        p.edit().putBoolean(AppState.ENABLED, true).putLong(AppState.GENERATION, generation)
+        p.edit().putBoolean(AppState.ENABLED, true).putBoolean(AppState.WAITING_FOR_BLUETOOTH_ON, false).putLong(AppState.GENERATION, generation)
             .putString(AppState.PHASE, AppState.REMINDER).apply()
         val scheduled = schedule(context, AppState.interval(context) * 60_000L, AppState.REMINDER, generation)
         if (!scheduled) disable(context)
@@ -23,8 +30,19 @@ object TimerScheduler {
         val p = AppState.prefs(context)
         cancelAlarm(context, AppState.REMINDER)
         cancelAlarm(context, AppState.GRACE)
-        p.edit().putBoolean(AppState.ENABLED, false).putString(AppState.PHASE, "")
+        p.edit().putBoolean(AppState.ENABLED, false).putBoolean(AppState.WAITING_FOR_BLUETOOTH_ON, false).putString(AppState.PHASE, "")
             .putLong(AppState.DEADLINE, 0L).putLong(AppState.GENERATION, p.getLong(AppState.GENERATION, 0L) + 1).apply()
+        ReminderNotifications.cancel(context)
+        QuickSettingsTileService.refresh(context)
+    }
+
+    fun pauseUntilBluetoothOn(context: Context) {
+        val p = AppState.prefs(context)
+        cancelAlarm(context, AppState.REMINDER)
+        cancelAlarm(context, AppState.GRACE)
+        p.edit().putBoolean(AppState.ENABLED, true).putBoolean(AppState.WAITING_FOR_BLUETOOTH_ON, true)
+            .putString(AppState.PHASE, "").putLong(AppState.DEADLINE, 0L)
+            .putLong(AppState.GENERATION, p.getLong(AppState.GENERATION, 0L) + 1L).apply()
         ReminderNotifications.cancel(context)
         QuickSettingsTileService.refresh(context)
     }

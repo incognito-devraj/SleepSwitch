@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" role="img" aria-labelledby="title description">
+  <title id="title">SleepSwitch logo concept</title>
+  <desc id="description">A crescent moon and two separated Z marks, shown as a wordmark, app icon, and monochrome Quick Settings and notification glyph.</desc>
+  <defs>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111026"/>
+      <stop offset="1" stop-color="#080916"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#282044"/>
+      <stop offset="1" stop-color="#151226"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E2D5FF"/>
+      <stop offset="1" stop-color="#A87BFF"/>
+    </linearGradient>
+    <linearGradient id="switch" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8B1FF"/>
+      <stop offset="1" stop-color="#8C68F6"/>
+    </linearGradient>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <g id="sleepMark">
+      <path d="M27 5C15 5 6 14 6 26s9 21 21 21c-7-4-11-12-11-21S20 9 27 5Z" fill="currentColor"/>
+      <path d="M31 8h12v3l-7 6h7v3H30v-3l7-6h-6zM35 24h9v2l-5 4h5v3h-10v-2l5-4h-4z" fill="currentColor"/>
+    </g>
+  </defs>
+
+  <rect width="1440" height="920" rx="36" fill="url(#canvas)"/>
+  <text x="88" y="86" fill="#A69CBF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="4">SLEEPSWITCH  /  LOGO CONCEPT 01</text>
+  <path d="M88 112H1352" stroke="#302A47" stroke-width="1"/>
+
+  <!-- App mark -->
+  <rect x="96" y="178" width="350" height="350" rx="88" fill="#A883FF" opacity=".22" filter="url(#softGlow)"/>
+  <rect x="104" y="170" width="334" height="334" rx="82" fill="url(#badge)" stroke="#7656D8" stroke-width="3"/>
+  <g transform="translate(135 203) scale(5.65)" color="#C7ACFF">
+    <use href="#sleepMark"/>
+  </g>
+  <text x="516" y="331" fill="#F8F6FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="78" font-weight="650" letter-spacing="-3">Sleep<tspan fill="url(#switch)">Switch</tspan></text>
+  <text x="522" y="382" fill="#B8B0CE" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="20" font-weight="600" letter-spacing="3">PRIMARY WORDMARK</text>
+  <text x="522" y="445" fill="#D9D4E5" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="21">One moon-and-Z mark, adapted by color and size.</text>
+  <text x="522" y="480" fill="#8F88A5" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18">No separate power symbol, so the shapes stay clear at small sizes.</text>
+
+  <!-- Component previews -->
+  <text x="96" y="602" fill="#A69CBF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">APPLICATIONS</text>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <rect x="96" y="626" width="390" height="218" rx="28" fill="#171629" stroke="#39334E"/>
+    <text x="124" y="667" fill="#ECE8F6" font-size="18" font-weight="650">TILE + STATUS ICON</text>
+    <circle cx="190" cy="750" r="48" fill="#29283B"/>
+    <g transform="translate(155 715) scale(1.45)" color="#FFFFFF"><use href="#sleepMark"/></g>
+    <text x="258" y="744" fill="#F4F1FA" font-size="17">Monochrome</text>
+    <text x="258" y="772" fill="#9F98B3" font-size="15">White mark, transparent ground</text>
+    <text x="124" y="817" fill="#807992" font-size="14">Same silhouette as the preferred clock-side icon</text>
+
+    <rect x="525" y="626" width="390" height="218" rx="28" fill="#171629" stroke="#39334E"/>
+    <text x="553" y="667" fill="#ECE8F6" font-size="18" font-weight="650">APP + LARGE NOTIFICATION</text>
+    <rect x="553" y="698" width="68" height="68" rx="19" fill="url(#badge)" stroke="#7656D8" stroke-width="1.5"/>
+    <g transform="translate(560 705) scale(1.13)" color="#C7ACFF"><use href="#sleepMark"/></g>
+    <text x="640" y="733" fill="#F6F3FB" font-size="20" font-weight="650">SleepSwitch</text>
+    <text x="640" y="761" fill="#A7A0B9" font-size="15">Still using your phone?</text>
+    <path d="M553 786H887" stroke="#343047"/>
+    <text x="553" y="819" fill="#807992" font-size="14">Color treatment; identical mark and spacing</text>
+
+    <rect x="954" y="626" width="390" height="218" rx="28" fill="#171629" stroke="#39334E"/>
+    <text x="982" y="667" fill="#ECE8F6" font-size="18" font-weight="650">NOTIFICATION ACTION</text>
+    <rect x="982" y="697" width="334" height="76" rx="20" fill="#242237"/>
+    <g transform="translate(999 711) scale(1.0)" color="#FFFFFF"><use href="#sleepMark"/></g>
+    <text x="1063" y="744" fill="#F6F3FB" font-size="16" font-weight="600">I’m using it</text>
+    <text x="982" y="819" fill="#807992" font-size="14">Reuse the monochrome mark, not a generic glyph</text>
+  </g>
+
+  <path d="M96 878H1344" stroke="#302A47"/>
+  <text x="96" y="902" fill="#77718B" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="13" letter-spacing="1.5">CONCEPT ONLY · NOT INSTALLED IN THE APP</text>
+</svg>

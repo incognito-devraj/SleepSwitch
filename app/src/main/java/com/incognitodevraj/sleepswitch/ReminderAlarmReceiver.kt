@@ -48,16 +48,34 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val p = AppState.prefs(context)
         if (!p.getBoolean(AppState.ENABLED, false) || p.getString(AppState.PHASE, "") != AppState.GRACE) return
         if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            complete(context, "Bluetooth was not changed: Nearby devices permission is missing.")
+            finishCycle(context, "Bluetooth was not changed because Nearby devices permission is missing.", openBluetooth = true)
             return
         }
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
-        if (adapter == null) { complete(context, "Bluetooth was not changed: no Bluetooth adapter is available."); return }
-        if (adapter.state == BluetoothAdapter.STATE_OFF) { complete(context, "Bluetooth is already off."); return }
+        if (adapter == null) { finishCycle(context, "No Bluetooth adapter is available."); return }
+        if (adapter.state == BluetoothAdapter.STATE_OFF) {
+            pauseUntilBluetoothOn(context, "Bluetooth is already off. Reminder checks are paused until it is turned on again.")
+            return
+        }
+
+        // Android 13+ rejects disable() for ordinary apps that target API 33+.
+        // Keep the user's reminder cycle alive and provide the system control panel.
+        if (Build.VERSION.SDK_INT >= 33 && context.applicationInfo.targetSdkVersion >= 33) {
+            finishCycle(
+                context,
+                "Android requires you to turn Bluetooth off manually. Tap Open Bluetooth.",
+                openBluetooth = true
+            )
+            return
+        }
         try {
+            lockScreenIfEnabled(context)
             @Suppress("DEPRECATION")
             val accepted = adapter.disable()
-            if (!accepted) { complete(context, "Android rejected the Bluetooth shutdown request; Bluetooth may still be on."); return }
+            if (!accepted) {
+                finishCycle(context, "Android rejected the Bluetooth shutdown request. Tap Open Bluetooth to turn it off manually.", openBluetooth = true)
+                return
+            }
             val pending = goAsync()
             val handler = Handler(Looper.getMainLooper())
             var done = false
@@ -68,7 +86,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 handler.removeCallbacksAndMessages(null)
                 runCatching { context.unregisterReceiver(receiver) }
                 val off = runCatching { adapter.state == BluetoothAdapter.STATE_OFF }.getOrDefault(false)
-                complete(context, if (off) "Bluetooth is off." else "Bluetooth shutdown was requested, but Android did not confirm it turned off.")
+                if (off) {
+                    pauseUntilBluetoothOn(context, "Bluetooth turned off. Reminder checks are paused until it is turned on again.")
+                } else {
+                    finishCycle(context, "Bluetooth shutdown was requested, but Android did not confirm it. Tap Open Bluetooth to check.", openBluetooth = true)
+                }
                 pending.finish()
             }
             receiver = object : BroadcastReceiver() {
@@ -80,15 +102,40 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             else @Suppress("DEPRECATION") context.registerReceiver(receiver, android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
             handler.postDelayed({ finish() }, 8_000L)
         } catch (_: SecurityException) {
-            complete(context, "Android denied the Bluetooth shutdown request; Bluetooth may still be on.")
+            finishCycle(context, "Android denied the Bluetooth shutdown request. Tap Open Bluetooth to turn it off manually.", openBluetooth = true)
         } catch (_: Exception) {
-            complete(context, "Bluetooth shutdown failed; Bluetooth may still be on.")
+            finishCycle(context, "Bluetooth shutdown failed. Tap Open Bluetooth to check its state.", openBluetooth = true)
         }
     }
 
-    private fun complete(context: Context, message: String) {
-        TimerScheduler.disable(context)
+    private fun finishCycle(context: Context, message: String, openBluetooth: Boolean = false) {
+        val nextScheduled = TimerScheduler.schedule(
+            context,
+            AppState.interval(context) * 60_000L,
+            AppState.REMINDER
+        )
+        if (!nextScheduled) {
+            TimerScheduler.disable(context)
+            ReminderNotifications.showResult(
+                context,
+                "$message Reminder checks stopped because exact alarm access is unavailable.",
+                openBluetooth
+            )
+            return
+        }
+        ReminderNotifications.showResult(context, message, openBluetooth)
+        QuickSettingsTileService.refresh(context)
+    }
+
+    private fun pauseUntilBluetoothOn(context: Context, message: String) {
+        TimerScheduler.pauseUntilBluetoothOn(context)
         ReminderNotifications.showResult(context, message)
+    }
+
+    private fun lockScreenIfEnabled(context: Context) {
+        val policy = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
+        val admin = android.content.ComponentName(context, SleepSwitchDeviceAdminReceiver::class.java)
+        if (policy.isAdminActive(admin)) runCatching { policy.lockNow() }
     }
 
     companion object { const val ACTION_USING_IT = "com.incognitodevraj.sleepswitch.USING_IT" }

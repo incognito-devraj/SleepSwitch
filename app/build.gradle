@@ -9,8 +9,8 @@ android {
         applicationId 'com.incognitodevraj.sleepswitch'
         minSdk 23
         targetSdk 32
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 6
+        versionName '0.3.3'
     }
 
     compileOptions {
@@ -36,4 +36,24 @@ android {
 // by the R8 8.13.17 bundled in AGP 8.13.1.
 configurations.configureEach {
     resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'
+}
+def signingPropertiesFile = rootProject.file('release-signing.properties')
+if (signingPropertiesFile.exists()) {
+    def signingProperties = new Properties()
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+
+    android {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(signingProperties['storeFile'])
+                storePassword signingProperties['storePassword']
+                keyAlias signingProperties['keyAlias']
+                keyPassword signingProperties['keyPassword']
+            }
+        }
+        buildTypes {
+            debug { signingConfig signingConfigs.release }
+            release { signingConfig signingConfigs.release }
+        }
+    }
 }

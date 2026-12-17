@@ -1,4 +1,3 @@
 <resources>
     <string name="app_name">SleepSwitch</string>
-    <string name="tile_description">Starts or stops the SleepSwitch reminder cycle</string>
 </resources>
