@@ -1,12 +1,16 @@
 package com.incognitodevraj.sleepswitch
 
 import android.content.Context
+import java.util.Calendar
 
 object AppState {
     const val PREFS = "sleepswitch"
     const val ENABLED = "enabled"
     const val WAITING_FOR_BLUETOOTH_ON = "waiting_for_bluetooth_on"
     const val INTERVAL_MINUTES = "interval_minutes"
+    const val ALL_DAY = "all_day"
+    const val ACTIVE_START_MINUTE = "active_start_minute"
+    const val ACTIVE_END_MINUTE = "active_end_minute"
     const val GRACE_SECONDS = "grace_seconds"
     const val PHASE = "phase"
     const val GENERATION = "generation"
@@ -19,4 +23,32 @@ object AppState {
     fun waitingForBluetoothOn(context: Context) = prefs(context).getBoolean(WAITING_FOR_BLUETOOTH_ON, false)
     fun interval(context: Context) = prefs(context).getInt(INTERVAL_MINUTES, 15).coerceIn(1, 180)
     fun grace(context: Context) = prefs(context).getInt(GRACE_SECONDS, 30).coerceIn(10, 120)
+    fun allDay(context: Context) = prefs(context).getBoolean(ALL_DAY, false)
+    fun activeStartMinute(context: Context) = prefs(context).getInt(ACTIVE_START_MINUTE, 22 * 60).coerceIn(0, 1439)
+    fun activeEndMinute(context: Context) = prefs(context).getInt(ACTIVE_END_MINUTE, 7 * 60).coerceIn(0, 1439)
+
+    fun isWithinActiveHours(context: Context, timeMillis: Long): Boolean {
+        if (allDay(context)) return true
+        val minute = Calendar.getInstance().apply { timeInMillis = timeMillis }
+            .let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val start = activeStartMinute(context)
+        val end = activeEndMinute(context)
+        if (start == end) return true
+        return if (start < end) minute in start until end else minute >= start || minute < end
+    }
+
+    fun nextActiveReminderTime(context: Context, requestedTime: Long): Long {
+        if (allDay(context) || isWithinActiveHours(context, requestedTime)) return requestedTime
+        val start = activeStartMinute(context)
+        val end = activeEndMinute(context)
+        if (start == end) return requestedTime
+        val calendar = Calendar.getInstance().apply { timeInMillis = requestedTime }
+        val minute = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+        if (start < end && minute >= end) calendar.add(Calendar.DAY_OF_YEAR, 1)
+        calendar.set(Calendar.HOUR_OF_DAY, start / 60)
+        calendar.set(Calendar.MINUTE, start % 60)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        return calendar.timeInMillis
+    }
 }

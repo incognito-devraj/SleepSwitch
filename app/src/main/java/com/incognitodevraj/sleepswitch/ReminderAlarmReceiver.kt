@@ -17,7 +17,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         val p = AppState.prefs(app)
         if (intent.action == ACTION_USING_IT) {
-            if (!p.getBoolean(AppState.ENABLED, false)) return
+            if (!p.getBoolean(AppState.ENABLED, false) || p.getString(AppState.PHASE, "") != AppState.GRACE) return
             if (intent.getLongExtra(AppState.GENERATION, -1L) != p.getLong(AppState.GENERATION, 0L)) return
             TimerScheduler.cancelAlarm(app, AppState.GRACE)
             if (TimerScheduler.schedule(app, AppState.interval(app) * 60_000L, AppState.REMINDER)) {
@@ -33,6 +33,10 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             "${app.packageName}.${AppState.REMINDER}" -> {
                 val gen = p.getLong(AppState.GENERATION, 0L)
+                if (!AppState.isWithinActiveHours(app, System.currentTimeMillis())) {
+                    if (!TimerScheduler.schedule(app, 1_000L, AppState.REMINDER, gen)) TimerScheduler.disable(app)
+                    return
+                }
                 if (!TimerScheduler.schedule(app, AppState.grace(app) * 1000L, AppState.GRACE, gen)) {
                     TimerScheduler.disable(app)
                     ReminderNotifications.showResult(app, "Reminder stopped: exact alarm access is unavailable.")

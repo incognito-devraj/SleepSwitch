@@ -51,7 +51,10 @@ object TimerScheduler {
         val manager = context.getSystemService(AlarmManager::class.java)
         return try {
             if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) return false
-            val at = System.currentTimeMillis() + delayMs
+            val requestedAt = System.currentTimeMillis() + delayMs
+            val at = if (phase == AppState.REMINDER) {
+                AppState.nextActiveReminderTime(context, requestedAt)
+            } else requestedAt
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(context, phase))
             AppState.prefs(context).edit().putString(AppState.PHASE, phase).putLong(AppState.DEADLINE, at).apply()
             true
