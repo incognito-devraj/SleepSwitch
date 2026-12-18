@@ -29,7 +29,7 @@ class ReminderPromptActivity : Activity() {
 
         val overlay = FrameLayout(this).apply {
             setBackgroundColor(0x990A0912.toInt())
-            setOnClickListener { finish() }
+            setOnClickListener { }
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -98,6 +98,12 @@ class ReminderPromptActivity : Activity() {
     override fun onDestroy() {
         timer?.cancel()
         super.onDestroy()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        // Keep the active check-in visible until the user responds or the
+        // 30-second grace period expires.
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {

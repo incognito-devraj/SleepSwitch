@@ -21,7 +21,7 @@ object AppState {
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context) = prefs(context).getBoolean(ENABLED, false)
     fun waitingForBluetoothOn(context: Context) = prefs(context).getBoolean(WAITING_FOR_BLUETOOTH_ON, false)
-    fun interval(context: Context) = prefs(context).getInt(INTERVAL_MINUTES, 15).coerceIn(1, 180)
+    fun interval(context: Context) = prefs(context).getInt(INTERVAL_MINUTES, 30).coerceIn(1, 180)
     fun grace(context: Context) = prefs(context).getInt(GRACE_SECONDS, 30).coerceIn(10, 120)
     fun allDay(context: Context) = prefs(context).getBoolean(ALL_DAY, false)
     fun activeStartMinute(context: Context) = prefs(context).getInt(ACTIVE_START_MINUTE, 22 * 60).coerceIn(0, 1439)

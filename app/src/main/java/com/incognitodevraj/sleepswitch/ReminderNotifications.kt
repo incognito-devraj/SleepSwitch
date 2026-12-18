@@ -15,6 +15,7 @@ import android.widget.RemoteViews
 
 object ReminderNotifications {
     private const val CHANNEL = "sleepswitch_reminders"
+    private const val PROMPT_CHANNEL = "sleepswitch_prompt"
     private const val ID = 1501
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
     private fun channel(context: Context, id: String = CHANNEL, importance: Int = NotificationManager.IMPORTANCE_HIGH) {
@@ -27,11 +28,18 @@ object ReminderNotifications {
     }
     private fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    fun prepareFirstRun(context: Context) {
+        // Android 13 prompts target-32 apps after their first channel exists
+        // and an activity is shown. Called from the in-app setup screen.
+        channel(context, CHANNEL, NotificationManager.IMPORTANCE_HIGH)
+        channel(context, PROMPT_CHANNEL, NotificationManager.IMPORTANCE_LOW)
+    }
+
     fun showPrompt(context: Context, generation: Long): Boolean {
         if (!allowed(context)) return false
-        // Always post a high-importance alert. Background activity launches are
-        // restricted on modern Android; the notification is the reliable fallback.
-        channel(context, CHANNEL, NotificationManager.IMPORTANCE_HIGH)
+        val canOverlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(context)
+        val promptChannel = if (canOverlay) PROMPT_CHANNEL else CHANNEL
+        channel(context, promptChannel, if (canOverlay) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH)
         val action = PendingIntent.getBroadcast(context, 71,
             Intent(context, ReminderAlarmReceiver::class.java).setAction(ReminderAlarmReceiver.ACTION_USING_IT).putExtra(AppState.GENERATION, generation),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -39,7 +47,7 @@ object ReminderNotifications {
         val promptIntent = Intent(context, ReminderPromptActivity::class.java)
             .putExtra(AppState.GENERATION, generation)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val fullScreenIntent = PendingIntent.getActivity(
+        val fullScreenIntent = if (canOverlay) null else PendingIntent.getActivity(
             context, 73, promptIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -57,11 +65,11 @@ object ReminderNotifications {
             setTextViewText(R.id.notification_prompt_compact_action, "I’m using it")
             setOnClickPendingIntent(R.id.notification_prompt_compact_action, action)
         }
-        val n = builder(context, CHANNEL)
+        val n = builder(context, promptChannel)
         manager(context).notify(ID, n.setSmallIcon(logo)
-            .setCategory(android.app.Notification.CATEGORY_ALARM)
-            .setFullScreenIntent(fullScreenIntent, true)
-            .setPriority(android.app.Notification.PRIORITY_MAX)
+            .setCategory(if (canOverlay) android.app.Notification.CATEGORY_REMINDER else android.app.Notification.CATEGORY_ALARM)
+            .apply { if (fullScreenIntent != null) setFullScreenIntent(fullScreenIntent, true) }
+            .setPriority(if (canOverlay) android.app.Notification.PRIORITY_LOW else android.app.Notification.PRIORITY_MAX)
             .setContentTitle("Still using your phone?")
             .setContentText("Tap within ${AppState.grace(context)} seconds to restart the timer.")
             .setCustomContentView(compactContent)
@@ -70,7 +78,7 @@ object ReminderNotifications {
         // A heads-up notification is the normal unlocked-device behavior for a
         // full-screen notification. With explicit overlay access, Android also
         // permits this user-approved reminder activity to open over other apps.
-        if (Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(context)) {
+        if (canOverlay) {
             runCatching { context.startActivity(promptIntent) }
         }
         return true
