@@ -1,4 +1,6 @@
 # SleepSwitch
+<img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" />
+
 
 SleepSwitch is a Quick Settings reminder tile. It checks in at the selected interval during scheduled active hours (10:00 PM–7:00 AM by default), or all day if selected, and gives a 30-second response window. Tapping **I'm using it** starts the next interval. If there is no response, optional screen lock may be applied and SleepSwitch opens the available Bluetooth controls. When Bluetooth is off, reminders pause and resume after Bluetooth is turned on again.
 
