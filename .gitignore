@@ -16,5 +16,6 @@ tools/
 *.aab
 *.jks
 *.keystore
+security.txt
 
 release-signing.properties

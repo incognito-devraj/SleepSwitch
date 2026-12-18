@@ -32,6 +32,7 @@ class SettingsActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var next: TextView
     private lateinit var startButton: Button
+    private lateinit var setupCard: LinearLayout
     private var rendering = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +56,7 @@ class SettingsActivity : Activity() {
         }
 
         content.addView(makeCycleCard())
+        content.addView(makeSetupCard(), topMargin(dp(16)))
         content.addView(makePreferenceRows(), topMargin(dp(22)))
         content.addView(makeOverlayRow(), topMargin(dp(14)))
         val scroll = ScrollView(this).apply {
@@ -141,6 +143,41 @@ class SettingsActivity : Activity() {
         cycleSwitch.setOnCheckedChangeListener { _, checked ->
             if (!rendering) setCycleEnabled(checked)
         }
+    }
+
+    private fun makeSetupCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(16), dp(18), dp(14))
+        background = rounded(Color.WHITE, dp(20))
+        addView(text("Get SleepSwitch ready", 17f, INK, true))
+        addView(text("Tap each item to open the exact Android setting. Come back here to see what is ready.", 13f, MUTED).apply {
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        setupCard = this
+    }
+
+    private fun setupRow(title: String, detail: String, ready: Boolean, action: () -> Unit): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(7), 0, dp(7))
+            val labels = LinearLayout(this@SettingsActivity).apply { orientation = LinearLayout.VERTICAL }
+            labels.addView(text(title, 14f, INK, true))
+            labels.addView(text(if (ready) "Ready" else detail, 12f, if (ready) PRIMARY else MUTED).apply { setPadding(0, dp(2), 0, 0) })
+            addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Button(this@SettingsActivity).apply {
+                isAllCaps = false
+                text = if (ready) "Ready" else "Enable"
+                isEnabled = !ready
+                setOnClickListener { action() }
+            })
+        }
+
+    private fun openAppDetails() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    private fun openExactAlarm() = startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+    private fun openNotifications() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    private fun openBluetoothPermission() {
+        if (Build.VERSION.SDK_INT >= 31) requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 4101)
     }
 
     private fun makePreferenceRows(): View = LinearLayout(this).apply {
@@ -327,19 +364,13 @@ class SettingsActivity : Activity() {
             render()
             return
         }
+        if (!allRequiredAccessReady()) {
+            syncCycleSwitch(false)
+            render()
+            Toast.makeText(this, "Complete the setup items above, then start reminders.", Toast.LENGTH_LONG).show()
+            return
+        }
         when {
-            Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED -> {
-                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                syncCycleSwitch(false)
-            }
-            Build.VERSION.SDK_INT >= 31 && checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED -> {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                syncCycleSwitch(false)
-            }
-            Build.VERSION.SDK_INT >= 31 && !getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() -> {
-                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-                syncCycleSwitch(false)
-            }
             !TimerScheduler.enable(this) -> {
                 ReminderNotifications.showResult(this, "Could not start. Allow exact alarms and notifications in Android Settings.")
                 syncCycleSwitch(false)
@@ -393,6 +424,12 @@ class SettingsActivity : Activity() {
             "Next check-in · ${android.text.format.DateFormat.getTimeFormat(this).format(deadline)}"
         } else "Choose an interval, then start the cycle"
         startButton.text = if (active) "Stop reminders" else "Start reminders"
+        setupCard.removeAllViews()
+        setupCard.addView(text("Get SleepSwitch ready", 17f, INK, true))
+        setupCard.addView(text("Tap each item to open its Android setting. Return here when you are done.", 13f, MUTED).apply { setPadding(0, dp(4), 0, dp(8)) })
+        setupCard.addView(setupRow("Nearby devices", "Allow Bluetooth access", Build.VERSION.SDK_INT < 31 || checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED) { openBluetoothPermission() })
+        setupCard.addView(setupRow("Notifications", "Allow reminder notifications", Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { openNotifications() })
+        setupCard.addView(setupRow("Alarms & reminders", "Allow exact alarms", Build.VERSION.SDK_INT < 31 || getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()) { openExactAlarm() })
         overlayButton.text = when {
             Build.VERSION.SDK_INT < 23 -> "Not needed"
             Settings.canDrawOverlays(this) -> "Manage"
@@ -407,6 +444,10 @@ class SettingsActivity : Activity() {
         endTimeButton.text = formatTime(AppState.activeEndMinute(this))
         QuickSettingsTileService.refresh(this)
     }
+
+    private fun allRequiredAccessReady(): Boolean =
+        (Build.VERSION.SDK_INT < 31 || (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED && getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms())) &&
+            (Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
 
     private fun isLockAdminActive(): Boolean = getSystemService(DevicePolicyManager::class.java)
         .isAdminActive(ComponentName(this, SleepSwitchDeviceAdminReceiver::class.java))
