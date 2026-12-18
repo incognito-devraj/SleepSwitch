@@ -81,6 +81,7 @@ class SettingsActivity : Activity() {
 
         setContentView(page)
         render()
+        window.decorView.post { ReminderNotifications.prepareFirstRun(this) }
     }
 
     override fun onResume() {
