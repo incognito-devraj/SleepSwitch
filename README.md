@@ -16,11 +16,11 @@ I wanted a small, simple way to notice I was done for the night—without tracki
 
 SleepSwitch is an Android Quick Settings tile. Choose how often it checks in and when it should be active. At the scheduled time, it gives you 30 seconds to tap **I'm using it** and start the next interval. The default schedule is 10:00 PM–7:00 AM; you can also choose all-day reminders.
 
-If you miss a check-in, SleepSwitch can optionally lock the screen and open the available Bluetooth controls. On Android 13 and later, Android requires users to turn Bluetooth off through system controls. Locking the screen does not guarantee that media playback stops.
+If you miss a check-in, SleepSwitch requests Bluetooth shutdown where Android permits it. If Android or the device rejects the request, SleepSwitch opens Bluetooth controls. Locking the screen does not guarantee that media playback stops.
 
 ## Android Bluetooth restriction
 
-SleepSwitch follows current Android permission behavior. On Android 13 and later, Android requires users to turn Bluetooth off through system controls. Lock-screen control is optional and requires the user to enable SleepSwitch as a device administrator. Locking the screen does not guarantee that media playback stops.
+This release targets SDK 32 to retain the Bluetooth shutdown behavior available to apps targeting Android 12L or lower. Android 13+ blocks the shutdown API for apps targeting SDK 33 or higher, and device or OS policy may still reject a shutdown request. When shutdown is unavailable, SleepSwitch opens Bluetooth controls and reports the result. Lock-screen control is optional and requires the user to enable SleepSwitch as a device administrator. Locking the screen does not guarantee that media playback stops.
 
 ## Requirements
 
