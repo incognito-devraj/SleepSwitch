@@ -506,20 +506,21 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(12))
         }
-        addDisclosureSection(body, "What SleepSwitch does", listOf(
+        addDisclosureSection(body, "1. What SleepSwitch does", listOf(
             "Schedules local check-in reminders and shows notifications or the optional on-screen prompt.",
             "Checks Bluetooth and requests Bluetooth shutdown only where Android allows it.",
             "If you enable device admin, uses its single force-lock policy after an unanswered reminder. It cannot power off, erase, unlock, or manage the phone."
         ))
-        addDisclosureSection(body, "Permissions", listOf(
+        addDisclosureSection(body, "2. Permissions and access", listOf(
             "Nearby devices (BLUETOOTH_CONNECT; legacy Bluetooth permissions on older Android): check Bluetooth and request shutdown.",
             "Alarms & reminders (SCHEDULE_EXACT_ALARM): schedule check-ins at the selected interval.",
             "Notifications (POST_NOTIFICATIONS) and full-screen alerts: show reminders and response controls.",
-            "Display over other apps (SYSTEM_ALERT_WINDOW): show the optional prompt above the current app.",
+            "Display over other apps (SYSTEM_ALERT_WINDOW): show the reminder prompt above the current app when you are using another app.",
+            "Full-screen reminders (USE_FULL_SCREEN_INTENT): allow the prompt to open over the lock screen when Android permits it.",
             "Run after restart (RECEIVE_BOOT_COMPLETED): restore an active timer after reboot or app update.",
             "Device admin (optional): force-lock only, after the reminder response window expires."
         ))
-        addDisclosureSection(body, "Privacy", listOf(
+        addDisclosureSection(body, "3. Privacy", listOf(
             "No Internet permission; timer preferences stay on this device and app data backup is disabled.",
             "No access to contacts, photos, location, microphone, storage, or accessibility services.",
             "Does not read screen contents or track taps. Android controls permission grants and device actions."

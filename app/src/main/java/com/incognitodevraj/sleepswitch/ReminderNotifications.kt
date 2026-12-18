@@ -67,6 +67,12 @@ object ReminderNotifications {
             .setCustomContentView(compactContent)
             .setCustomBigContentView(content)
             .setAutoCancel(true).build())
+        // A heads-up notification is the normal unlocked-device behavior for a
+        // full-screen notification. With explicit overlay access, Android also
+        // permits this user-approved reminder activity to open over other apps.
+        if (Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(context)) {
+            runCatching { context.startActivity(promptIntent) }
+        }
         return true
     }
 
