@@ -56,9 +56,9 @@ class SettingsActivity : Activity() {
         }
 
         content.addView(makeCycleCard())
-        content.addView(makeSetupCard(), topMargin(dp(16)))
-        content.addView(makePreferenceRows(), topMargin(dp(22)))
-        content.addView(makeOverlayRow(), topMargin(dp(14)))
+        content.addView(makePreferenceRows(), topMargin(dp(20)))
+        content.addView(makeLockCard(), topMargin(dp(12)))
+        content.addView(makeSetupCard(), topMargin(dp(12)))
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -149,8 +149,8 @@ class SettingsActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(16), dp(18), dp(14))
         background = rounded(Color.WHITE, dp(20))
-        addView(text("Get SleepSwitch ready", 17f, INK, true))
-        addView(text("Tap each item to open the exact Android setting. Come back here to see what is ready.", 13f, MUTED).apply {
+        addView(text("Permissions & access", 17f, INK, true))
+        addView(text("Turn on each access here. Android opens its own confirmation or settings page.", 13f, MUTED).apply {
             setPadding(0, dp(4), 0, dp(8))
         })
         setupCard = this
@@ -165,19 +165,26 @@ class SettingsActivity : Activity() {
             labels.addView(text(title, 14f, INK, true))
             labels.addView(text(if (ready) "Ready" else detail, 12f, if (ready) PRIMARY else MUTED).apply { setPadding(0, dp(2), 0, 0) })
             addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(Button(this@SettingsActivity).apply {
-                isAllCaps = false
-                text = if (ready) "Ready" else "Enable"
-                isEnabled = !ready
-                setOnClickListener { action() }
+            addView(makeSwitch().apply {
+                isChecked = ready
+                setOnClickListener { action(); post { render() } }
+                contentDescription = "$title access"
             })
         }
 
     private fun openAppDetails() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     private fun openExactAlarm() = startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-    private fun openNotifications() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    private fun openNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4102)
+        } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    }
     private fun openBluetoothPermission() {
         if (Build.VERSION.SDK_INT >= 31) requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 4101)
+    }
+    private fun openOverlaySettings() = startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+    private fun openFullScreenSettings() {
+        if (Build.VERSION.SDK_INT >= 34) startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
     }
 
     private fun makePreferenceRows(): View = LinearLayout(this).apply {
@@ -187,8 +194,16 @@ class SettingsActivity : Activity() {
         addView(divider())
         addView(makeActiveHoursRow())
         addView(divider())
-        addView(makeSimpleRow("◷", "Grace period", "30 seconds to respond"))
+        addView(makeSimpleRow("◷", "Grace period", "Fixed at 30 seconds"))
         addView(divider())
+    }
+
+    private fun makeLockCard(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(14), dp(16), dp(14))
+        background = rounded(Color.WHITE, dp(18))
+        addView(text("Screen lock", 16f, INK, true))
+        addView(text("Optional. Locks the phone after an unanswered reminder.", 12f, MUTED).apply { setPadding(0, dp(3), 0, dp(8)) })
         val lockRow = LinearLayout(this@SettingsActivity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -329,35 +344,6 @@ class SettingsActivity : Activity() {
         }, minuteOfDay / 60, minuteOfDay % 60, android.text.format.DateFormat.is24HourFormat(this)).show()
     }
 
-    private fun makeOverlayRow(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(2), dp(8), dp(2), dp(4))
-        val labelStack = LinearLayout(this@SettingsActivity).apply { orientation = LinearLayout.VERTICAL }
-        labelStack.addView(text("On-screen prompt", 14f, INK, true))
-        labelStack.addView(text("Optional display-over-apps access", 12f, MUTED).apply { setPadding(0, dp(2), 0, 0) })
-        addView(labelStack, LinearLayout.LayoutParams(0, -2, 1f))
-        val button = Button(this@SettingsActivity).apply {
-            isAllCaps = false
-            textSize = 12f
-            minHeight = dp(42)
-            setPadding(dp(12), 0, dp(12), 0)
-            setTextColor(PRIMARY)
-            background = rounded(LAVENDER, dp(14))
-            setOnClickListener {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                } else {
-                    Toast.makeText(this@SettingsActivity, "Android does not require this access on this version.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        addView(button)
-        overlayButton = button
-    }
-
-    private lateinit var overlayButton: Button
-
     private fun setCycleEnabled(enabled: Boolean) {
         if (!enabled) {
             TimerScheduler.disable(this)
@@ -425,17 +411,14 @@ class SettingsActivity : Activity() {
         } else "Choose an interval, then start the cycle"
         startButton.text = if (active) "Stop reminders" else "Start reminders"
         setupCard.removeAllViews()
-        setupCard.addView(text("Get SleepSwitch ready", 17f, INK, true))
-        setupCard.addView(text("Tap each item to open its Android setting. Return here when you are done.", 13f, MUTED).apply { setPadding(0, dp(4), 0, dp(8)) })
+        setupCard.addView(text("Permissions & access", 17f, INK, true))
+        setupCard.addView(text("Use each switch to open Android’s permission prompt or the exact settings page.", 13f, MUTED).apply { setPadding(0, dp(4), 0, dp(8)) })
         setupCard.addView(setupRow("Nearby devices", "Allow Bluetooth access", Build.VERSION.SDK_INT < 31 || checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED) { openBluetoothPermission() })
         setupCard.addView(setupRow("Notifications", "Allow reminder notifications", Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { openNotifications() })
         setupCard.addView(setupRow("Alarms & reminders", "Allow exact alarms", Build.VERSION.SDK_INT < 31 || getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()) { openExactAlarm() })
-        overlayButton.text = when {
-            Build.VERSION.SDK_INT < 23 -> "Not needed"
-            Settings.canDrawOverlays(this) -> "Manage"
-            else -> "Enable"
-        }
-        overlayButton.isEnabled = Build.VERSION.SDK_INT >= 23
+        setupCard.addView(setupRow("Display over other apps", "Optional: show prompt over your current app", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) { openOverlaySettings() })
+        setupCard.addView(setupRow("Full-screen reminder", "Optional: show prompt over lock screen", Build.VERSION.SDK_INT < 34 || getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) { openFullScreenSettings() })
+        setupCard.addView(setupRow("Run after restart", "Android grants this automatically", true) {})
         intervalValue.text = "${AppState.interval(this)} min"
         val allDay = AppState.allDay(this)
         activeHoursValue.text = if (allDay) "Reminders can run at any time" else "Scheduled · ${formatTime(AppState.activeStartMinute(this))}–${formatTime(AppState.activeEndMinute(this))}"
@@ -542,7 +525,7 @@ class SettingsActivity : Activity() {
             "Does not read screen contents or track taps. Android controls permission grants and device actions."
         ))
         val scroll = ScrollView(this).apply { addView(body) }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
             .setTitle("Access & privacy")
             .setView(scroll)
             .setPositiveButton("Done", null)
