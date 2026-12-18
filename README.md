@@ -1,5 +1,11 @@
 # SleepSwitch
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
+</p>
+
+**Download:** [SleepSwitch v1.0.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.0.0/SleepSwitch-v1.0.0.apk)
+
 SleepSwitch is a Quick Settings reminder tile. It checks in at the selected interval during scheduled active hours (10:00 PM–7:00 AM by default), or all day if selected, and gives a 30-second response window. Tapping **I'm using it** starts the next interval. If there is no response, optional screen lock may be applied and SleepSwitch opens the available Bluetooth controls. When Bluetooth is off, reminders pause and resume after Bluetooth is turned on again.
 
 ## Android Bluetooth restriction
