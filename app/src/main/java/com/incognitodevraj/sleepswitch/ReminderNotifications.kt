@@ -15,7 +15,6 @@ import android.widget.RemoteViews
 
 object ReminderNotifications {
     private const val CHANNEL = "sleepswitch_reminders"
-    private const val QUIET_PROMPT_CHANNEL = "sleepswitch_prompt_quiet"
     private const val ID = 1501
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
     private fun channel(context: Context, id: String = CHANNEL, importance: Int = NotificationManager.IMPORTANCE_HIGH) {
@@ -30,13 +29,9 @@ object ReminderNotifications {
 
     fun showPrompt(context: Context, generation: Long): Boolean {
         if (!allowed(context)) return false
-        val canShowOverlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(context)
-        val promptChannel = if (canShowOverlay) QUIET_PROMPT_CHANNEL else CHANNEL
-        channel(
-            context,
-            promptChannel,
-            if (canShowOverlay) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH
-        )
+        // Always post a high-importance alert. Background activity launches are
+        // restricted on modern Android; the notification is the reliable fallback.
+        channel(context, CHANNEL, NotificationManager.IMPORTANCE_HIGH)
         val action = PendingIntent.getBroadcast(context, 71,
             Intent(context, ReminderAlarmReceiver::class.java).setAction(ReminderAlarmReceiver.ACTION_USING_IT).putExtra(AppState.GENERATION, generation),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -44,7 +39,7 @@ object ReminderNotifications {
         val promptIntent = Intent(context, ReminderPromptActivity::class.java)
             .putExtra(AppState.GENERATION, generation)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val fullScreenIntent = if (canShowOverlay) null else PendingIntent.getActivity(
+        val fullScreenIntent = PendingIntent.getActivity(
             context, 73, promptIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -62,17 +57,16 @@ object ReminderNotifications {
             setTextViewText(R.id.notification_prompt_compact_action, "I’m using it")
             setOnClickPendingIntent(R.id.notification_prompt_compact_action, action)
         }
-        val n = builder(context, promptChannel)
+        val n = builder(context, CHANNEL)
         manager(context).notify(ID, n.setSmallIcon(logo)
-            .setCategory(if (canShowOverlay) android.app.Notification.CATEGORY_REMINDER else android.app.Notification.CATEGORY_ALARM)
-            .apply { if (fullScreenIntent != null) setFullScreenIntent(fullScreenIntent, true) }
-            .setPriority(if (canShowOverlay) android.app.Notification.PRIORITY_LOW else android.app.Notification.PRIORITY_MAX)
+            .setCategory(android.app.Notification.CATEGORY_ALARM)
+            .setFullScreenIntent(fullScreenIntent, true)
+            .setPriority(android.app.Notification.PRIORITY_MAX)
             .setContentTitle("Still using your phone?")
             .setContentText("Tap within ${AppState.grace(context)} seconds to restart the timer.")
             .setCustomContentView(compactContent)
             .setCustomBigContentView(content)
             .setAutoCancel(true).build())
-        if (canShowOverlay) runCatching { context.startActivity(promptIntent) }
         return true
     }
 
