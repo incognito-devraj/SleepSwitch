@@ -6,7 +6,17 @@
 
 **Download:** [SleepSwitch v1.0.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.0.0/SleepSwitch-v1.0.0.apk)
 
-SleepSwitch is a Quick Settings reminder tile. It checks in at the selected interval during scheduled active hours (10:00 PM–7:00 AM by default), or all day if selected, and gives a 30-second response window. Tapping **I'm using it** starts the next interval. If there is no response, optional screen lock may be applied and SleepSwitch opens the available Bluetooth controls. When Bluetooth is off, reminders pause and resume after Bluetooth is turned on again.
+## I kept waking up to the same reel
+
+I used to suddenly fall asleep while watching reels. When I woke up, my phone and earphones were still playing the same reel on repeat. It felt like reel number 10,001.
+
+I wanted a small, simple way to notice I was done for the night—without tracking what I watched or monitoring my taps. So I built SleepSwitch. I made it for my own routine, and now relatives and friends use it too.
+
+## A simple nighttime check-in
+
+SleepSwitch is an Android Quick Settings tile. Choose how often it checks in and when it should be active. At the scheduled time, it gives you 30 seconds to tap **I'm using it** and start the next interval. The default schedule is 10:00 PM–7:00 AM; you can also choose all-day reminders.
+
+If you miss a check-in, SleepSwitch can optionally lock the screen and open the available Bluetooth controls. On Android 13 and later, Android requires users to turn Bluetooth off through system controls. Locking the screen does not guarantee that media playback stops.
 
 ## Android Bluetooth restriction
 
