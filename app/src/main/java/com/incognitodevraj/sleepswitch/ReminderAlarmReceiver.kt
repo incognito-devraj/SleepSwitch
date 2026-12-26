@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 
 class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -19,19 +20,47 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         if (intent.action == ACTION_USING_IT) {
             if (!p.getBoolean(AppState.ENABLED, false) || p.getString(AppState.PHASE, "") != AppState.GRACE) return
             if (intent.getLongExtra(AppState.GENERATION, -1L) != p.getLong(AppState.GENERATION, 0L)) return
-            TimerScheduler.cancelAlarm(app, AppState.GRACE)
-            if (TimerScheduler.schedule(app, AppState.interval(app) * 60_000L, AppState.REMINDER)) {
+            if (TimerScheduler.enable(app)) {
                 ReminderNotifications.cancel(app)
                 QuickSettingsTileService.refresh(app)
             } else {
                 TimerScheduler.disable(app)
-                ReminderNotifications.showResult(app, "Reminder cycle stopped because Android revoked exact-alarm access.")
+                showLockedResult(app, "Reminder cycle stopped because Android revoked exact-alarm access.")
             }
             return
         }
         if (!p.getBoolean(AppState.ENABLED, false)) return
-        when (intent.action) {
-            "${app.packageName}.${AppState.REMINDER}" -> {
+        val expectedGeneration = p.getLong(AppState.GENERATION, 0L)
+        val incomingGeneration = intent.getLongExtra(AppState.GENERATION, -1L)
+        val currentPhase = p.getString(AppState.PHASE, "").orEmpty()
+        val deadline = p.getLong(AppState.DEADLINE, 0L)
+        val actionPhase = when (intent.action) {
+            "${app.packageName}.${AppState.REMINDER}" -> AppState.REMINDER
+            "${app.packageName}.${AppState.GRACE}" -> AppState.GRACE
+            else -> ""
+        }
+        val now = System.currentTimeMillis()
+        Log.i(TAG, "Received action=$actionPhase incomingGen=$incomingGeneration currentGen=$expectedGeneration currentPhase=$currentPhase deadline=$deadline now=$now")
+        if (actionPhase.isEmpty() || currentPhase !in setOf(AppState.REMINDER, AppState.GRACE)) return
+
+        // MIUI/HyperOS can leave a previously queued PendingIntent after a
+        // reschedule, or drop the new one. Never run the stale action itself:
+        // restore the persisted current phase, or execute that phase if due.
+        val currentAlarmMatches = incomingGeneration == expectedGeneration && actionPhase == currentPhase
+        if (!currentAlarmMatches && deadline > now) {
+            Log.w(TAG, "Re-arming current phase=$currentPhase after stale action=$actionPhase gen=$incomingGeneration")
+            if (!TimerScheduler.schedule(app, deadline - now, currentPhase, expectedGeneration)) {
+                TimerScheduler.disable(app)
+                showLockedResult(app, "Reminder cycle stopped because Android could not restore its exact alarm.")
+            }
+            return
+        }
+        if (!currentAlarmMatches) {
+            Log.w(TAG, "Recovering overdue current phase=$currentPhase from action=$actionPhase gen=$incomingGeneration")
+        }
+        when (currentPhase) {
+            AppState.REMINDER -> {
+                if (p.getString(AppState.PHASE, "") != AppState.REMINDER) return
                 val gen = p.getLong(AppState.GENERATION, 0L)
                 if (!AppState.isWithinActiveHours(app, System.currentTimeMillis())) {
                     if (!TimerScheduler.schedule(app, 1_000L, AppState.REMINDER, gen)) TimerScheduler.disable(app)
@@ -39,26 +68,30 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 }
                 if (!TimerScheduler.schedule(app, AppState.grace(app) * 1000L, AppState.GRACE, gen)) {
                     TimerScheduler.disable(app)
-                    ReminderNotifications.showResult(app, "Reminder stopped: exact alarm access is unavailable.")
+                    showLockedResult(app, "Reminder stopped: exact alarm access is unavailable.")
                     return
                 }
                 if (!ReminderNotifications.showPrompt(app, gen)) TimerScheduler.disable(app)
             }
-            "${app.packageName}.${AppState.GRACE}" -> sleepAction(app)
+            AppState.GRACE -> sleepAction(app)
         }
     }
 
     private fun sleepAction(context: Context) {
         val p = AppState.prefs(context)
         if (!p.getBoolean(AppState.ENABLED, false) || p.getString(AppState.PHASE, "") != AppState.GRACE) return
+        val phoneLocked = lockScreenIfEnabled(context)
         if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
             finishCycle(context, "Bluetooth was not changed because Nearby devices permission is missing.", openBluetooth = true)
             return
         }
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         if (adapter == null) { finishCycle(context, "No Bluetooth adapter is available."); return }
+        val alwaysActive = AppState.alwaysActive(context)
         if (adapter.state == BluetoothAdapter.STATE_OFF) {
-            pauseUntilBluetoothOn(context, "Bluetooth is already off. Reminder checks are paused until it is turned on again.")
+            if (alwaysActive) {
+                finishCycle(context, if (phoneLocked) "Phone locked. Bluetooth is already off." else "Bluetooth is off, but the phone could not be locked because Device Administrator is inactive.")
+            } else pauseUntilBluetoothOn(context, "Bluetooth is already off. Reminder checks are paused until it is turned on again.")
             return
         }
 
@@ -73,7 +106,6 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             return
         }
         try {
-            lockScreenIfEnabled(context)
             @Suppress("DEPRECATION")
             val accepted = adapter.disable()
             if (!accepted) {
@@ -90,10 +122,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 handler.removeCallbacksAndMessages(null)
                 runCatching { context.unregisterReceiver(receiver) }
                 val off = runCatching { adapter.state == BluetoothAdapter.STATE_OFF }.getOrDefault(false)
-                if (off) {
+                if (off && !alwaysActive) {
                     pauseUntilBluetoothOn(context, "Bluetooth turned off. Reminder checks are paused until it is turned on again.")
                 } else {
-                    finishCycle(context, "Bluetooth shutdown was requested, but Android did not confirm it. Tap Open Bluetooth to check.", openBluetooth = true)
+                    val result = if (off && alwaysActive) {
+                        if (phoneLocked) "Phone locked. Bluetooth turned off." else "Bluetooth turned off, but the phone could not be locked because Device Administrator is inactive."
+                    } else "Bluetooth shutdown was requested, but Android did not confirm it. Tap Open Bluetooth to check."
+                    finishCycle(context, result, openBluetooth = !off)
                 }
                 pending.finish()
             }
@@ -120,27 +155,38 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         )
         if (!nextScheduled) {
             TimerScheduler.disable(context)
-            ReminderNotifications.showResult(
+            showLockedResult(
                 context,
                 "$message Reminder checks stopped because exact alarm access is unavailable.",
                 openBluetooth
             )
             return
         }
-        ReminderNotifications.showResult(context, message, openBluetooth)
+        showLockedResult(context, message, openBluetooth)
         QuickSettingsTileService.refresh(context)
     }
 
     private fun pauseUntilBluetoothOn(context: Context, message: String) {
         TimerScheduler.pauseUntilBluetoothOn(context)
-        ReminderNotifications.showResult(context, message)
+        showLockedResult(context, message)
     }
 
-    private fun lockScreenIfEnabled(context: Context) {
+    private fun showLockedResult(context: Context, message: String, openBluetooth: Boolean = false) {
+        val locked = context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        if (locked) ReminderNotifications.showResult(context, message, openBluetooth)
+        else ReminderNotifications.cancel(context)
+    }
+
+    private fun lockScreenIfEnabled(context: Context): Boolean {
+        if (!AppState.alwaysActive(context) && !AppState.prefs(context).getBoolean(AppState.LOCK_ON_EXPIRY, false)) return false
         val policy = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
         val admin = android.content.ComponentName(context, SleepSwitchDeviceAdminReceiver::class.java)
-        if (policy.isAdminActive(admin)) runCatching { policy.lockNow() }
+        if (!policy.isAdminActive(admin)) return false
+        return runCatching { policy.lockNow(); true }.getOrDefault(false)
     }
 
-    companion object { const val ACTION_USING_IT = "com.incognitodevraj.sleepswitch.USING_IT" }
+    companion object {
+        const val ACTION_USING_IT = "com.incognitodevraj.sleepswitch.USING_IT"
+        private const val TAG = "SleepSwitchAlarm"
+    }
 }
