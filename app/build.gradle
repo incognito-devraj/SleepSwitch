@@ -9,8 +9,8 @@ android {
         applicationId 'com.incognitodevraj.sleepswitch'
         minSdk 23
         targetSdk 32
-        versionCode 8
-        versionName '1.1.0'
+        versionCode 9
+        versionName '1.1.1'
     }
 
     compileOptions {

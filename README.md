@@ -4,7 +4,14 @@
   <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
 </p>
 
-**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0/SleepSwitch-v1.1.0.apk)
+**Download:** [SleepSwitch v1.1.1 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.1/SleepSwitch-v1.1.1.apk)
+
+### What's new in v1.1.1
+
+- The unlocked reminder now appears as an overlay without opening a SleepSwitch activity or creating a task in Recents, so the app you were using stays in place.
+- Locked reminders continue to use a notification. If Android blocks the overlay, SleepSwitch falls back to the reminder notification.
+
+See the [full v1.1.1 release notes](release-notes/v1.1.1.md).
 
 ### What's new in v1.1.0
 

@@ -46,9 +46,6 @@ object ReminderNotifications {
             Intent(context, ReminderAlarmReceiver::class.java).setAction(ReminderAlarmReceiver.ACTION_USING_IT).putExtra(AppState.GENERATION, generation),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val logo = notificationLogo(context)
-        val promptIntent = Intent(context, ReminderPromptActivity::class.java)
-            .putExtra(AppState.GENERATION, generation)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val content = RemoteViews(context.packageName, R.layout.notification_prompt_expanded).apply {
             setTextViewText(R.id.notification_prompt_title, "Still using your phone?")
             setTextViewText(
@@ -63,13 +60,8 @@ object ReminderNotifications {
             setTextViewText(R.id.notification_prompt_compact_action, "I’m using it")
             setOnClickPendingIntent(R.id.notification_prompt_compact_action, action)
         }
-        if (!locked && canOverlay) {
+        if (!locked && canOverlay && ReminderOverlay.show(context, generation)) {
             cancel(context)
-            // Android and OEM firmware can silently deny a background activity
-            // launch without throwing. Keep a quiet notification as a fallback;
-            // the activity removes it immediately if the dialog actually opens.
-            showPromptNotification(context, promptChannel, logo, content, compactContent)
-            runCatching { context.startActivity(promptIntent) }
             return true
         }
         showPromptNotification(context, promptChannel, logo, content, compactContent)
