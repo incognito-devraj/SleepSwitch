@@ -4,7 +4,7 @@
   <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
 </p>
 
-**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0-update/SleepSwitch-v1.1.0.apk)
+**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0-release/SleepSwitch-v1.1.0.apk)
 
 ### What's new in v1.1.0
 
