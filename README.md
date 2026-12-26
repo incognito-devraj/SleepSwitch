@@ -4,14 +4,7 @@
   <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
 </p>
 
-**Download:** [SleepSwitch v1.1.1 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.1/SleepSwitch-v1.1.1.apk)
-
-### What's new in v1.1.1
-
-- The unlocked reminder now appears as an overlay without opening a SleepSwitch activity or creating a task in Recents, so the app you were using stays in place.
-- Locked reminders continue to use a notification. If Android blocks the overlay, SleepSwitch falls back to the reminder notification.
-
-See the [full v1.1.1 release notes](release-notes/v1.1.1.md).
+**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0/SleepSwitch-v1.1.0.apk)
 
 ### What's new in v1.1.0
 
@@ -19,6 +12,7 @@ See the [full v1.1.1 release notes](release-notes/v1.1.1.md).
 - Required Android access is guided one step at a time. Optional pop-up access can be skipped, and Redmi/POCO background guidance appears only on Xiaomi-family phones.
 - Settings are grouped into operating mode, reminder cycle, schedule, and access, with clearer permission status.
 - Improved timer generation checks and reminder handling to avoid stale alarms and duplicate prompt/notification display.
+- Unlocked reminders appear above the current app without opening a SleepSwitch activity or adding a SleepSwitch task to Recents. Locked reminders use a notification, and blocked overlays fall back to a notification.
 
 See the [full v1.1.0 release notes](release-notes/v1.1.0.md).
 
