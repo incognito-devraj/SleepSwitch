@@ -4,7 +4,7 @@
   <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
 </p>
 
-**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0-corrected/SleepSwitch-v1.1.0.apk)
+**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0-update/SleepSwitch-v1.1.0.apk)
 
 ### What's new in v1.1.0
 
@@ -16,7 +16,6 @@
 
 See the [full v1.1.0 release notes](release-notes/v1.1.0.md).
 
-GitHub marked the original v1.1.0 release immutable after publication, so its APK could not be replaced in place. The corrected release keeps the app at version 1.1.0 and uses a corrected release tag so Android can install it over the earlier build.
 
 ## I kept waking up to the same reel
 
