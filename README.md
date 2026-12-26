@@ -4,7 +4,16 @@
   <img src="https://github.com/user-attachments/assets/862574a4-bb90-4f0b-9f4c-34d4cb86bb67" alt="SleepSwitch Android utility poster" width="100%">
 </p>
 
-**Download:** [SleepSwitch v1.0.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.0.0/SleepSwitch-v1.0.0.apk)
+**Download:** [SleepSwitch v1.1.0 APK](https://github.com/incognito-devraj/SleepSwitch/releases/download/v1.1.0/SleepSwitch-v1.1.0.apk)
+
+### What's new in v1.1.0
+
+- Setup now starts when you first turn reminders on. Notification access is requested as soon as the app opens on Android 13+.
+- Required Android access is guided one step at a time. Optional pop-up access can be skipped, and Redmi/POCO background guidance appears only on Xiaomi-family phones.
+- Settings are grouped into operating mode, reminder cycle, schedule, and access, with clearer permission status.
+- Improved timer generation checks and reminder handling to avoid stale alarms and duplicate prompt/notification display.
+
+See the [full v1.1.0 release notes](release-notes/v1.1.0.md).
 
 ## I kept waking up to the same reel
 
@@ -25,9 +34,8 @@ This release targets SDK 32 to retain the Bluetooth shutdown behavior available 
 ## Requirements
 
 - Add the SleepSwitch tile to Quick Settings.
-- Grant Nearby devices permission on Android 12+.
-- Allow notifications on Android 13+.
-- Allow Alarms & reminders access where the device requires it for exact timing.
+- The first time reminders are started, SleepSwitch guides you through the Android access needed on your device, one step at a time.
+- Redmi/POCO phones may need extra Xiaomi background settings for more reliable alarms. Other phones do not see these Xiaomi-specific steps.
 
 The app uses alarms and notifications only. It does not inspect screen contents, track touches, or run a continuous foreground service.
 

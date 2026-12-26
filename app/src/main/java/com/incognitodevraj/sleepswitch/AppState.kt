@@ -7,6 +7,10 @@ object AppState {
     const val PREFS = "sleepswitch"
     const val ENABLED = "enabled"
     const val WAITING_FOR_BLUETOOTH_ON = "waiting_for_bluetooth_on"
+    const val OPERATING_MODE = "operating_mode"
+    const val MODE_BLUETOOTH = "bluetooth_dependent"
+    const val MODE_ALWAYS = "always_active"
+    const val LOCK_ON_EXPIRY = "lock_on_expiry"
     const val INTERVAL_MINUTES = "interval_minutes"
     const val ALL_DAY = "all_day"
     const val ACTIVE_START_MINUTE = "active_start_minute"
@@ -15,12 +19,17 @@ object AppState {
     const val PHASE = "phase"
     const val GENERATION = "generation"
     const val DEADLINE = "deadline"
+    const val SETUP_COMPLETE = "setup_complete"
+    const val SETUP_FLOW_VERSION = "setup_flow_version"
+    const val NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
     const val REMINDER = "reminder"
     const val GRACE = "grace"
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(context: Context) = prefs(context).getBoolean(ENABLED, false)
     fun waitingForBluetoothOn(context: Context) = prefs(context).getBoolean(WAITING_FOR_BLUETOOTH_ON, false)
+    fun operatingMode(context: Context) = prefs(context).getString(OPERATING_MODE, MODE_BLUETOOTH) ?: MODE_BLUETOOTH
+    fun alwaysActive(context: Context) = operatingMode(context) == MODE_ALWAYS
     fun interval(context: Context) = prefs(context).getInt(INTERVAL_MINUTES, 30).coerceIn(1, 180)
     fun grace(context: Context) = prefs(context).getInt(GRACE_SECONDS, 30).coerceIn(10, 120)
     fun allDay(context: Context) = prefs(context).getBoolean(ALL_DAY, false)

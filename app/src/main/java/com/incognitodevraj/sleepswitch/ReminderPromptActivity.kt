@@ -95,6 +95,14 @@ class ReminderPromptActivity : Activity() {
         }.start()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // MIUI/HyperOS may create this activity but keep it behind the current
+        // app after denying the background launch. Keep the quiet notification
+        // fallback until the prompt truly owns the foreground window.
+        if (hasFocus) ReminderNotifications.cancel(this)
+    }
+
     override fun onDestroy() {
         timer?.cancel()
         super.onDestroy()

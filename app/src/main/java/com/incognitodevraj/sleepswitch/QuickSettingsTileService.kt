@@ -21,11 +21,11 @@ class QuickSettingsTileService : TileService() {
     }
 
     private fun hasPrerequisites(): Boolean {
+        val setupComplete = AppState.prefs(this).getInt(AppState.SETUP_FLOW_VERSION, 0) >= 2
         val bt = android.os.Build.VERSION.SDK_INT < 31 || checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val alarms = android.os.Build.VERSION.SDK_INT < 31 || getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
         val notices = android.os.Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        val overlay = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
-        return bt && alarms && notices && overlay
+        return setupComplete && bt && alarms && notices
     }
 
     private fun render() {

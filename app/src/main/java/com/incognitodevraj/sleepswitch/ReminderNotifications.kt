@@ -37,20 +37,18 @@ object ReminderNotifications {
 
     fun showPrompt(context: Context, generation: Long): Boolean {
         if (!allowed(context)) return false
+        val locked = context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
         val canOverlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(context)
-        val promptChannel = if (canOverlay) PROMPT_CHANNEL else CHANNEL
-        channel(context, promptChannel, if (canOverlay) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH)
-        val action = PendingIntent.getBroadcast(context, 71,
+        val promptChannel = PROMPT_CHANNEL
+        channel(context, promptChannel, NotificationManager.IMPORTANCE_LOW)
+        val actionCode = (generation xor (generation ushr 32)).toInt()
+        val action = PendingIntent.getBroadcast(context, actionCode,
             Intent(context, ReminderAlarmReceiver::class.java).setAction(ReminderAlarmReceiver.ACTION_USING_IT).putExtra(AppState.GENERATION, generation),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val logo = notificationLogo(context)
         val promptIntent = Intent(context, ReminderPromptActivity::class.java)
             .putExtra(AppState.GENERATION, generation)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val fullScreenIntent = if (canOverlay) null else PendingIntent.getActivity(
-            context, 73, promptIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val content = RemoteViews(context.packageName, R.layout.notification_prompt_expanded).apply {
             setTextViewText(R.id.notification_prompt_title, "Still using your phone?")
             setTextViewText(
@@ -65,23 +63,36 @@ object ReminderNotifications {
             setTextViewText(R.id.notification_prompt_compact_action, "I’m using it")
             setOnClickPendingIntent(R.id.notification_prompt_compact_action, action)
         }
-        val n = builder(context, promptChannel)
-        manager(context).notify(ID, n.setSmallIcon(logo)
-            .setCategory(if (canOverlay) android.app.Notification.CATEGORY_REMINDER else android.app.Notification.CATEGORY_ALARM)
-            .apply { if (fullScreenIntent != null) setFullScreenIntent(fullScreenIntent, true) }
-            .setPriority(if (canOverlay) android.app.Notification.PRIORITY_LOW else android.app.Notification.PRIORITY_MAX)
+        if (!locked && canOverlay) {
+            cancel(context)
+            // Android and OEM firmware can silently deny a background activity
+            // launch without throwing. Keep a quiet notification as a fallback;
+            // the activity removes it immediately if the dialog actually opens.
+            showPromptNotification(context, promptChannel, logo, content, compactContent)
+            runCatching { context.startActivity(promptIntent) }
+            return true
+        }
+        showPromptNotification(context, promptChannel, logo, content, compactContent)
+        return true
+    }
+
+    private fun showPromptNotification(
+        context: Context,
+        promptChannel: String,
+        logo: Icon,
+        content: RemoteViews,
+        compactContent: RemoteViews
+    ) {
+        val notification = builder(context, promptChannel).setSmallIcon(logo)
+            .setCategory(android.app.Notification.CATEGORY_REMINDER)
+            .setPriority(android.app.Notification.PRIORITY_LOW)
             .setContentTitle("Still using your phone?")
             .setContentText("Tap within ${AppState.grace(context)} seconds to restart the timer.")
-            .setCustomContentView(compactContent)
-            .setCustomBigContentView(content)
-            .setAutoCancel(true).build())
-        // A heads-up notification is the normal unlocked-device behavior for a
-        // full-screen notification. With explicit overlay access, Android also
-        // permits this user-approved reminder activity to open over other apps.
-        if (canOverlay) {
-            runCatching { context.startActivity(promptIntent) }
+        if (Build.VERSION.SDK_INT >= 24) {
+            notification.setCustomContentView(compactContent)
+            notification.setCustomBigContentView(content)
         }
-        return true
+        manager(context).notify(ID, notification.setAutoCancel(true).build())
     }
 
     fun showResult(context: Context, text: String, openBluetooth: Boolean = false) {
